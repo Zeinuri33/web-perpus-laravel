@@ -9,6 +9,7 @@ use App\Models\Aset\Aset_kategori;
 use App\Models\Aset\Aset_lokasi;
 use App\Models\Aset\Aset_sumber;
 use App\Models\Aset\Aset_unit;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -168,6 +169,25 @@ class AsetController extends Controller
 
         // return view('informasi.aset', compact('aset','lokasi'));
     }
+
+    public function cetak()
+    {
+        $aset = Aset::latest()->get();
+        $kategori = Aset_kategori::latest()->get();
+        $sumber = Aset_sumber::latest()->get();
+        $lokasi = Aset_lokasi::latest()->get();
+
+        $pdf = Pdf::loadView('admin.Aset.aset.cetak', compact(
+            'aset',
+            'kategori',
+            'sumber',
+            'lokasi'
+        ))->setPaper('A4', 'landscape');
+
+        return $pdf->stream('Data-Aset.pdf');
+    }
+
+
 
 
 }

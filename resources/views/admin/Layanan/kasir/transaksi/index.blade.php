@@ -111,7 +111,13 @@
                                             <td class="ps-4">
 										        <div class="badge py-3 px-4 fs-7 badge-light-primary">{{ Carbon\Carbon::parse($item->created_at)->isoFormat('dddd, D MMMM Y') }}</div>
                                             </td>
-                                            <td>{{ str_pad($item->id, 4, '0', STR_PAD_LEFT) }}</td>
+                                            <td>{{ str_pad($item->id, 4, '0', STR_PAD_LEFT) }}
+                                                <span class="badge 
+                                                    {{ $item->kasir == 'Putra' ? 'badge-light-primary' : 
+                                                    ($item->kasir == 'Putri' ? 'badge-light-danger' : 'badge-light-danger') }}">
+                                                    {{ $item->kasir == 'Putra' ? 'Pa' : ($item->kasir == 'Putri' ? 'Pi' : 'FIK') }}
+                                                </span>
+                                            </td>
                                             <td>
                                                 <div class="badge py-3 px-4 fs-7 badge-light-warning">
                                                     Rp. {{ number_format($item->total_harga, 0, ',', '.') }}

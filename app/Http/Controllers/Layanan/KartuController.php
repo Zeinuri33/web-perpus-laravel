@@ -19,21 +19,82 @@ class KartuController extends Controller
     //
     public function index(Request $request)
     {
-        $kartu = Layanan_kartu::latest()->get();
-        $bulan = $request->input('bulan', date('m'));
-        $tahun = $request->input('tahun', date('Y'));
+        $bulan  = $request->input('bulan', now()->month);
+        $tahun  = $request->input('tahun', now()->year);
+        $jk     = $request->input('jk');        // Putra / Putri
 
-        return view('admin.Layanan.kartu.kartu', compact('kartu' , 'bulan', 'tahun'));
+        // ===============================
+        // QUERY DASAR (SATU SUMBER)
+        // ===============================
+        $baseQuery = Layanan_kartu::whereMonth('created_at', $bulan)
+            ->whereYear('created_at', $tahun);
+
+        // filter jenis kelamin
+        if ($jk) {
+            $baseQuery->where('jk', $jk);
+        }
+
+        // ===============================
+        // DATA TABEL
+        // ===============================
+        $kartu = (clone $baseQuery)
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        // ===============================
+        // STATISTIK
+        // ===============================
+        $jumlahMahasiswaBaru = (clone $baseQuery)
+            ->where('kategori', 'Mahasiswa Baru')
+            ->count();
+
+        $jumlahCetakUlang = (clone $baseQuery)
+            ->where('kategori', 'Perpanjang/Cetak Ulang')
+            ->count();
+
+        $jumlahAnggotaBaru = (clone $baseQuery)
+            ->where('kategori', 'Anggota Baru')
+            ->count();
+
+        $jumlahSelesai = (clone $baseQuery)
+            ->where('ket', 'Selesai')
+            ->count();
+
+        // harga kartu
+        $harga = [
+            'Mahasiswa Baru'         => 0,
+            'Perpanjang/Cetak Ulang' => 10000,
+            'Anggota Baru'           => 20000,
+        ];
+
+        $pendapatan =
+            ($jumlahCetakUlang * $harga['Perpanjang/Cetak Ulang']) +
+            ($jumlahAnggotaBaru * $harga['Anggota Baru']);
+
+        return view('admin.Layanan.kartu.kartu', compact(
+            'kartu',
+            'bulan',
+            'tahun',
+            'jk',
+            'jumlahMahasiswaBaru',
+            'jumlahCetakUlang',
+            'jumlahAnggotaBaru',
+            'jumlahSelesai',
+            'pendapatan'
+        ));
     }
+
+
 
     public function putraputri(Request $request)
     {
-        $kartu = Layanan_kartu::latest()->get();
         $bulan = $request->input('bulan', date('m'));
         $tahun = $request->input('tahun', date('Y'));
-
-        return view('admin.Layanan.kartu.kartu', compact('kartu' , 'bulan', 'tahun'));
+        $kartu = Layanan_kartu::latest()->paginate(10)->withQueryString();
+        return view('admin.Layanan.kartu.kartu', compact('kartu', 'bulan', 'tahun'));
     }
+
 
     public function store(Request $request)
     {
@@ -51,7 +112,7 @@ class KartuController extends Controller
             'slug1' => $request->kategori.'-'.$bulan.'-'.$request->jk,
             'slug2' => $request->kategori.'-'.$bulan.'-'.$request->jk.'-'.$request->ket
         ]);
-
+ 
         return back()->with('success', 'Alhamdulillah, data berhasil ditambahkan');
 
     }
@@ -377,10 +438,7 @@ class KartuController extends Controller
     {
         //get post by ID
         $kartu = Layanan_kartu::findOrFail($id);
-
         $kartu->delete();
-
-
         //redirect to index
         return back()->with('success', 'Alhamdulillah, data berhasil dihapus!');
     }

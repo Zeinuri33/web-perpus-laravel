@@ -111,7 +111,6 @@
 				</div>
 				<!-- /.card-style-five -->
 			</div>
-
 		</div>
 	</div>
 	<img src="images/lazy.svg" data-src="images/shape/shape_07.svg" alt="" class="lazy-img shapes shape_01">

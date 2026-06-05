@@ -4,114 +4,175 @@ namespace App\Http\Controllers\Layanan;
 
 use App\Http\Controllers\Controller;
 use App\Models\Dosen;
-use App\Models\Prodi;
 use App\Models\Layanan\Layanan_plagiasi;
 use App\Models\Layanan\Riwayat_plagiasi;
 use App\Models\Mahasiswa;
+use App\Models\Prodi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class CekplagiasiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $search = $request->search;
 
-        // Ambil rata-rata plagiasi terakhir per prodi (via relasi), angkatan 2021
+        // ================= DEFAULT ANGKATAN =================
+        $defaultAngkatan = now()->year - 4;
+        $angkatan = $request->filled('angkatan')
+            ? $request->angkatan
+            : $defaultAngkatan;
+
+        // ================= RATA-RATA PLAGIASI =================
         $rataPlagiasi = DB::table('prodis as p')
-        ->leftJoin('mahasiswas as m', function ($join) {
-            $join->on('p.id', '=', 'm.prodi_id')
-                ->where('m.angkatan', '2021');
-        })
-        ->leftJoin('layanan_plagiasis as lp', 'm.id', '=', 'lp.mahasiswa_id')
-        ->leftJoin('riwayat_plagiasis as rp', function ($join) {
-            $join->on('lp.id', '=', 'rp.layanan_plagiasi_id')
-                ->whereRaw('rp.created_at = (
-                    SELECT MAX(created_at)
-                    FROM riwayat_plagiasis
-                    WHERE layanan_plagiasi_id = lp.id
-                )');
-        })
-        ->select(
-            'p.prodi as prodi',
-            'p.fakultas',
-            DB::raw('AVG(rp.persentase) as rata_plagiasi')
-        )
-        ->groupBy('p.id', 'p.prodi', 'p.fakultas')
-        ->orderBy('p.fakultas')
-        ->get();
-
+            ->leftJoin('mahasiswas as m', function ($join) use ($angkatan) {
+                $join->on('p.id', '=', 'm.prodi_id')
+                    ->where('m.angkatan', $angkatan);
+            })
+            ->leftJoin('layanan_plagiasis as lp', 'm.id', '=', 'lp.mahasiswa_id')
+            ->leftJoin('riwayat_plagiasis as rp', function ($join) {
+                $join->on('lp.id', '=', 'rp.layanan_plagiasi_id')
+                    ->whereRaw('rp.created_at = (
+                        SELECT MAX(created_at)
+                        FROM riwayat_plagiasis
+                        WHERE layanan_plagiasi_id = lp.id
+                    )');
+            })
+            ->select(
+                'p.prodi',
+                'p.fakultas',
+                DB::raw('AVG(rp.persentase) as rata_plagiasi')
+            )
+            ->groupBy('p.id', 'p.prodi', 'p.fakultas')
+            ->orderBy('p.fakultas')
+            ->get();
 
         $totalRataPlagiasi = round(
-            $rataPlagiasi->filter(fn($item) => $item->rata_plagiasi !== null)->avg('rata_plagiasi'), 2
+            $rataPlagiasi
+                ->whereNotNull('rata_plagiasi')
+                ->avg('rata_plagiasi'),
+            2
         );
 
-
+        // ================= LIST PLAGIASI =================
         $plagiasi = Layanan_plagiasi::with('mahasiswa')
-        ->orderByDesc('updated_at') // urutkan berdasarkan waktu terakhir diedit
-        ->get();
+            ->whereHas('mahasiswa', function ($q) use ($angkatan, $search) {
+                $q->where('angkatan', $angkatan);
 
-        // Hitung jumlah mahasiswa yang cek lebih dari 1 kali
-        $riwayat = Riwayat_plagiasi::with('layananPlagiasi.mahasiswa')->get();
+                if ($search) {
+                    $q->where(function ($qq) use ($search) {
+                        $qq->where('nim', 'like', "%{$search}%")
+                        ->orWhere('nama', 'like', "%{$search}%");
+                    });
+                }
+            })
+            ->orderByDesc('updated_at')
+            ->paginate(10)
+            ->withQueryString();
 
-        $grouped = $riwayat->groupBy(function ($item) {
-            return optional($item->layananPlagiasi)->mahasiswa_id;
-        });
+        // ================= RIWAYAT CEK > 1 KALI =================
+        $riwayat = Riwayat_plagiasi::with('layananPlagiasi.mahasiswa')
+            ->whereHas('layananPlagiasi.mahasiswa', function ($q) use ($angkatan) {
+                $q->where('angkatan', $angkatan);
+            })
+            ->get()
+            ->groupBy(fn ($item) =>
+                optional($item->layananPlagiasi)->mahasiswa_id
+            );
 
         $jumlahPutra = 0;
         $jumlahPutri = 0;
-
-        foreach ($grouped as $group) {
-            $mahasiswa = optional($group->first()->layananPlagiasi)->mahasiswa;
-
-            if (!$mahasiswa) continue;
-
-            // Filter hanya angkatan 2020 dan yang cek > 1 kali
-            if (($mahasiswa->angkatan ?? substr($mahasiswa->nim, 0, 4)) != 2021) continue;
-            if ($group->count() <= 1) continue;
-
-            // Pisahkan berdasarkan jenis kelamin
-            if ($mahasiswa->jk === 'Putra') {
-                $jumlahPutra++;
-            } elseif ($mahasiswa->jk === 'Putri') {
-                $jumlahPutri++;
-            }
-        }
-
-        $jumlahTotal = $jumlahPutra + $jumlahPutri;
-
-
-        $grouped = $riwayat
-            ->groupBy(function ($item) {
-                return optional($item->layananPlagiasi)->mahasiswa_id;
-            });
-
         $putra = 0;
         $putri = 0;
 
-        foreach ($grouped as $group) {
+        foreach ($riwayat as $group) {
+            if ($group->count() <= 1) continue;
+
             $mahasiswa = optional($group->first()->layananPlagiasi)->mahasiswa;
             if (!$mahasiswa) continue;
 
-            // Filter hanya angkatan 2021
-            if ($mahasiswa->angkatan != 2021) continue;
+            $bayar = ($group->count() - 1) * 5000;
 
-            $bayar = max($group->count() - 1, 0) * 5000;
-
-            if ($mahasiswa->jk == 'Putra') {
+            if ($mahasiswa->jk === 'Putra') {
+                $jumlahPutra++;
                 $putra += $bayar;
-            } elseif ($mahasiswa->jk == 'Putri') {
+            } elseif ($mahasiswa->jk === 'Putri') {
+                $jumlahPutri++;
                 $putri += $bayar;
             }
         }
 
+        $jumlahMahasiswaAngkatan = Layanan_plagiasi::whereHas('mahasiswa', function ($q) use ($angkatan) {
+        $q->where('angkatan', $angkatan);
+        })
+        ->distinct('mahasiswa_id')
+        ->count('mahasiswa_id');
+
+
+        $jumlahTotal = $jumlahPutra + $jumlahPutri;
         $totalPendapatan = $putra + $putri;
 
-        return view('admin.Layanan.cekplagiasi.index', compact('plagiasi' , 'rataPlagiasi', 'jumlahTotal' , 'totalPendapatan', 'putra', 'putri', 'jumlahPutra' , 'jumlahPutri' , 'totalRataPlagiasi'));
+        return view(
+            'admin.Layanan.cekplagiasi.index',
+            compact(
+                'plagiasi',
+                'rataPlagiasi',
+                'jumlahTotal',
+                'totalPendapatan',
+                'putra',
+                'putri',
+                'jumlahPutra',
+                'jumlahPutri',
+                'totalRataPlagiasi',
+                'search',
+                'angkatan',
+                'defaultAngkatan',
+                'jumlahMahasiswaAngkatan' // ⬅️ tambahkan
+            )
+        );
     }
+
+
+    public function nonTA(Request $request)
+    {
+        $search = $request->search;
+
+        // Query dasar (JANGAN kena pagination)
+        $baseQuery = Layanan_plagiasi::whereNull('mahasiswa_id')
+            ->when($search, function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%");
+            });
+
+        // Data untuk tabel (pagination)
+        $plagiasi = (clone $baseQuery)
+            ->orderByDesc('updated_at')
+            ->paginate(10)
+            ->withQueryString();
+
+        // Jumlah cek TOTAL (tetap, tidak terpengaruh page)
+        $jumlahCek = (clone $baseQuery)->count();
+
+        // Total biaya
+        $totalBiaya = $jumlahCek * 5000;
+
+        return view(
+            'admin.Layanan.cekplagiasi.non-ta',
+            compact('plagiasi', 'search', 'jumlahCek', 'totalBiaya')
+        );
+    }
+
+
+
+
 
     public function rekap()
     {
@@ -607,8 +668,111 @@ _Wassalamu’alaikum warahmatullahi wabarakatuh._
     {
         $plagiasi = Layanan_plagiasi::with('mahasiswa')->latest()->get();
 
-        return view('admin.Layanan.bebaspustaka.2021.bebaspustaka', compact('plagiasi'));
+        return view('admin.Layanan.bebaspustaka.2021.bebaspustaka', compact('plagiasi' ));
     }
+
+    public function export(Request $request)
+    {
+        // Ambil filter fakultas dari request
+        $fakultasFilter = $request->get('fakultas');
+
+        // Query dengan relasi mahasiswa -> programstudi
+        $query = Layanan_plagiasi::with('mahasiswa.programstudi')
+            ->where('ket', 'Terverifikasi');
+
+        if ($fakultasFilter) {
+            $query->whereHas('mahasiswa.programstudi', function ($q) use ($fakultasFilter) {
+                $q->where('fakultas', $fakultasFilter);
+            });
+        }
+
+        $plagiasi = $query->get();
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Pemberkasan 2025');
+
+        // Header
+        $sheet->setCellValue('A1', 'No');
+        $sheet->setCellValue('B1', 'Nama Mahasiswa');
+        $sheet->setCellValue('C1', 'NIM');
+        $sheet->setCellValue('D1', 'Prodi');
+        $sheet->setCellValue('E1', 'Fakultas');
+        $sheet->setCellValue('F1', 'Judul Skripsi');
+
+        $sheet->getStyle('A1:F1')->applyFromArray([
+            'font' => ['bold' => true],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical'   => Alignment::VERTICAL_CENTER,
+            ],
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                ],
+            ],
+            'fill' => [
+                'fillType'   => Fill::FILL_SOLID,
+                'startColor' => ['argb' => 'FFDDDDDD'],
+            ],
+        ]);
+
+        // Isi data
+        $row = 2;
+        $no = 1;
+        foreach ($plagiasi as $item) {
+            $mahasiswa   = $item->mahasiswa;
+            $programstudi = $mahasiswa?->programstudi;
+            $prodi       = $programstudi?->prodi ?? '-';
+            $fakultas    = $programstudi?->fakultas ?? '-';
+
+            $sheet->setCellValue('A'.$row, $no++);
+            $sheet->setCellValue('B'.$row, $mahasiswa->nama ?? '-');
+            $sheet->setCellValue('C'.$row, $mahasiswa->nim ?? '-');
+            $sheet->setCellValue('D'.$row, $prodi);
+            $sheet->setCellValue('E'.$row, $fakultas);
+            $sheet->setCellValue('F'.$row, $item->judul ?? '-');
+
+            $row++;
+        }
+
+        foreach (range('A', 'F') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // Penamaan file, jika ada filter fakultas
+        $fileFakultas = $fakultasFilter ? '_'.str_replace(' ', '_', strtolower($fakultasFilter)) : '';
+        $fileName = 'pemberkasan_2025'.$fileFakultas.'.xlsx';
+
+        $writer = new Xlsx($spreadsheet);
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header("Content-Disposition: attachment;filename=\"{$fileName}\"");
+        header('Cache-Control: max-age=0');
+
+        $writer->save('php://output');
+        exit;
+    }
+
+
+    public function jumlah()
+    {
+        $rekap = Layanan_plagiasi::where('ket', 'Terverifikasi')
+            ->whereHas('mahasiswa.programstudi') 
+            ->with('mahasiswa.programstudi')
+            ->get()
+            ->groupBy(fn($item) => $item->mahasiswa->programstudi->fakultas ?? 'Tanpa Fakultas')
+            ->map(function ($groupByFakultas) {
+                return $groupByFakultas
+                    ->groupBy(fn($item) => $item->mahasiswa->programstudi->prodi ?? 'Tanpa Prodi')
+                    ->map(fn($groupByProdi) => $groupByProdi->count());
+            });
+
+        return view('admin.Layanan.bebaspustaka.2021.jumlah', compact('rekap'));
+    }
+
+
+
 
     public function verifikasi($id)
     {

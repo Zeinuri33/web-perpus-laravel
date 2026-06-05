@@ -177,6 +177,7 @@ Route::middleware(['auth', PermissionMiddleware::class . ':kegiatan-ubah'])->gro
 Route::middleware(['auth', PermissionMiddleware::class . ':kegiatan-hapus'])->group(function () {
     Route::get('/admin/kegiatan({id})/hapus', [KegiatanController::class, 'hapus']);
 });
+    Route::get('/absenkegiatan={id}', [KegiatanController::class, 'absen_kegiatan'])->name('absenkegiatan');
 
 //Buletin
 Route::middleware(['auth', PermissionMiddleware::class . ':buletin-lihat'])->group(function () {
@@ -206,7 +207,7 @@ Route::middleware(['auth', PermissionMiddleware::class . ':aset-cetak label'])->
     Route::get('/admin/aset-cetaklabel({id})', [AsetController::class, 'cetaklabel']);
 });
 Route::middleware(['auth', PermissionMiddleware::class . ':aset-export'])->group(function () {
-    Route::get('/admin/aset-export({lokasi_id})', [UnitController::class, 'export']);
+    Route::get('/admin/aset-export/{lokasi_id?}', [UnitController::class, 'export'])->name('aset.export');
 });
 Route::middleware(['auth', PermissionMiddleware::class . ':aset-hapus'])->group(function () {
     Route::get('/admin/aset({id})/hapus', [AsetController::class, 'destroy']);
@@ -214,6 +215,9 @@ Route::middleware(['auth', PermissionMiddleware::class . ':aset-hapus'])->group(
 Route::middleware(['auth', PermissionMiddleware::class . ':aset-hapus unit'])->group(function () {
     Route::get('/admin/aset-hapus({id})', [UnitController::class, 'hapus']);
 });
+
+Route::get('/admin/aset-cetak', [AsetController::class, 'cetak'])->name('admin.aset.cetak');
+
 
 
 // lokasi
@@ -303,6 +307,7 @@ Route::middleware(['auth', PermissionMiddleware::class . ':layanan bebas pustaka
 });
 Route::middleware(['auth', PermissionMiddleware::class . ':layanan bebas pustaka-export'])->group(function () {
     Route::get('/export/{angkatan}', [BebasTanggunganController::class, 'export'])->name('export.bebaspustaka');
+    Route::get('/bebaspustaka/export', [CekplagiasiController::class, 'export'])->name('bebaspustaka.export');
 });
 
 Route::get('/bebaspustaka={id}', [BebasTanggunganController::class, 'cetak']);
@@ -316,6 +321,7 @@ Route::middleware(['auth', PermissionMiddleware::class . ':layanan bebas pustaka
 
 Route::middleware(['auth', PermissionMiddleware::class . ':layanan bebas pustaka-lihat'])->group(function () {
     Route::get('/admin/layanan-ketbebaspustaka', [CekplagiasiController::class, 'bebaspustaka']);
+    Route::get('/admin/layanan-ketbebaspustaka=jumlah', [CekplagiasiController::class, 'jumlah'])->name('bebaspustaka.jumlah');
 });
 Route::middleware(['auth', PermissionMiddleware::class . ':layanan bebas pustaka-kirim'])->group(function () {
     Route::post('/admin/layanan-ketbebaspustaka/{id}/kirim', [CekplagiasiController::class, 'kirim'])->name('kirim');
@@ -351,6 +357,7 @@ Route::middleware(['auth', PermissionMiddleware::class . ':surat keluar-tambah']
 });
 Route::middleware(['auth', PermissionMiddleware::class . ':surat keluar-edit'])->group(function () {
     Route::get('/admin/administrasi-surat={id}', [SuratController::class, 'edit']);
+    Route::post('/admin/administrasi-surat/{id}', [SuratController::class, 'upload'])->name('surat.upload');
 });
 Route::middleware(['auth', PermissionMiddleware::class . ':surat keluar-hapus'])->group(function () {
     Route::get('/admin/administrasi-surat={id}/hapus', [SuratController::class, 'hapus']);
@@ -359,6 +366,7 @@ Route::middleware(['auth', PermissionMiddleware::class . ':surat keluar-hapus'])
 //layanan Cek Plagiasi
 Route::middleware(['auth', PermissionMiddleware::class . ':layanan cekplagiasi-lihat'])->group(function () {
     Route::resource('/admin/layanan-cekplagiasi', CekplagiasiController::class);
+    Route::get('/admin/layanan-plagiasi', [CekplagiasiController::class, 'nonTA']);
     Route::post('/admin/layanan-cekplagiasi/{id}/upload-ulang', [CekplagiasiController::class, 'uploadUlang']);
 });
 Route::middleware(['auth', PermissionMiddleware::class . ':layanan cekplagiasi-tambah'])->group(function () {

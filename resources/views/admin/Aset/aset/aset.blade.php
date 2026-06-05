@@ -146,10 +146,19 @@
                                 <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold fs-7 w-200px py-4" data-kt-menu="true">
                                     <!--begin::Menu item-->
                                     @foreach ($lokasi as $lok)
-                                    <div class="menu-item px-3">
-                                        <a href="{{ asset('/admin/aset-export('.$lok->id.')') }}" class="menu-link px-3">{{ $lok->lokasi }}</a>
-                                    </div>
+                                        <div class="menu-item px-3">
+                                            <a href="{{ route('aset.export', $lok->id) }}" class="menu-link px-3">
+                                                {{ $lok->lokasi }}
+                                            </a>
+                                        </div>
                                     @endforeach
+
+                                    <div class="menu-item px-3 border-top mt-2 pt-2">
+                                        <a href="{{ route('aset.export') }}" class="menu-link text-success fw-bold">
+                                            🟢 Export Semua Data
+                                        </a>
+                                    </div>
+
                                     <!--end::Menu item-->
                                 </div>
                             @endif

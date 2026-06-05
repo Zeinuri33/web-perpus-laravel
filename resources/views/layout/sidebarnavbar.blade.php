@@ -298,12 +298,12 @@
 											$layananMenuItems = [
 												[
 													'permission' => ['layanan kartu-lihat', 'layanan kartu-putra', 'layanan kartu-putri'],
-													'route' => ['admin/layanan-kartu', 'admin/layanan-kartu(Putra)', 'admin/layanan-kartu(Putri)', 'admin/layanan-kartu=Putra*', 'admin/layanan-kartu=Putri*'],
+													'route' => ['admin/layanan-kartu', 'admin/layanan-kartu?jk=Putra', 'admin/layanan-kartu?jk=Putri', 'admin/layanan-kartu=Putra*', 'admin/layanan-kartu=Putri*'],
 													'title' => 'Kartu Anggota',
 													'sub' => [
 														['permission' => 'layanan kartu-lihat', 'route' => 'admin/layanan-kartu', 'title' => 'Semua'],
-														['permission' => 'layanan kartu-putra', 'route' => ['admin/layanan-kartu(Putra)', 'admin/layanan-kartu=Putra*'], 'title' => 'Putra'],
-														['permission' => 'layanan kartu-putri', 'route' => ['admin/layanan-kartu(Putri)', 'admin/layanan-kartu=Putri*'], 'title' => 'Putri'],
+														['permission' => 'layanan kartu-putra', 'route' => ['admin/layanan-kartu?jk=Putra', 'admin/layanan-kartu=Putra*'], 'title' => 'Putra'],
+														['permission' => 'layanan kartu-putri', 'route' => ['admin/layanan-kartu?jk=Putri', 'admin/layanan-kartu=Putri*'], 'title' => 'Putri'],
 													],
 												],
 												[
@@ -317,9 +317,12 @@
 												],
 												[
 													'permission' => 'layanan cekplagiasi-lihat',
-													'route' => ['admin/layanan-cekplagiasi', 'admin/layanan-cekplagiasi=tambah', 'admin/layanan-cekplagiasi=rekap', 'admin/layanan-cekplagiasi-*=edit'],
+													'route' => ['admin/layanan-cekplagiasi', 'admin/layanan-plagiasi', 'admin/layanan-cekplagiasi=tambah', 'admin/layanan-cekplagiasi=rekap', 'admin/layanan-cekplagiasi-*=edit'],
 													'title' => 'Cek Plagiasi',
-													'sub' => [],
+													'sub' => [
+														['permission' => 'layanan cekplagiasi-lihat', 'route' => 'admin/layanan-cekplagiasi', 'title' => 'Tugas Akhir'],
+														['permission' => 'layanan cekplagiasi-lihat', 'route' => 'admin/layanan-plagiasi', 'title' => 'Non-Tugas Akhir'],
+													],
 												],
 												[
 													'permission' => ['kasir produk-lihat', 'kasir transaksi-lihat', 'kasir transaksi-laporan'],

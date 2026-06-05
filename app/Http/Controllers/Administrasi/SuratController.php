@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Administrasi\Surat;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use setasign\Fpdi\Fpdi;
 use setasign\Fpdi\TcpdfFpdi;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
@@ -52,7 +53,7 @@ class SuratController extends Controller
             'tujuan_jabatan' => $request->tujuan_jabatan,
             'tempat' => $request->tempat,
             'lampiran' => $request->lampiran,
-            'isi' => json_encode($request->isi), // Simpan isi dalam bentuk JSON
+            // 'isi' => json_encode($request->isi), // Simpan isi dalam bentuk JSON
         ]);
 
 
@@ -159,6 +160,26 @@ _Wassalamu’alaikum warahmatullahi wabarakatuh._'
         ]);
         $pdf->setPaper('A4', 'potrait');
         return $pdf->stream('Surat Keluar - Perpustakaan Ibrahimy.pdf');
+    }
+
+    
+    public function upload(Request $request, $id)
+    {
+        $surat = Surat::findOrFail($id);
+
+        if ($request->hasFile('dokumen')) {
+            $file = $request->file('dokumen');
+            $ext = $file->getClientOriginalExtension();
+            $namaSurat = Str::slug($surat->namasurat, '_');
+            $namaFile = $namaSurat . '.' . $ext;
+            $file->storeAs('dokumen', $namaFile, 'public');
+
+            $surat->update([
+                'dokumen' => $namaFile,
+            ]);
+        }
+
+        return back()->with('success', 'Alhamdulillah, dokumen berhasil diupload');
     }
 
 }

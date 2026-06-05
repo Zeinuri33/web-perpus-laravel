@@ -488,7 +488,7 @@
                                     <th>Surat</th>
                                     <th>No.Surat</th>
                                     <th>Tanggal</th>
-                                    <th>Verifikasi</th>
+                                    <th>Dokumen</th>
                                     <th class="text-end">Opsi</th>
                                 </tr>
                             </thead>
@@ -498,7 +498,14 @@
                                     <td>
                                         <div class="d-flex align-items-center">
                                             <i class="ki-outline ki-document fs-2x text-primary me-4"></i>
-                                            <div class="text-gray-800">{{ $item->namasurat }}</div>
+                                            <div class="text-gray-800">
+                                                {{ $item->namasurat }}
+                                                @if($item->verifikasi == "Terverifikasi")
+                                                <span class="badge badge-success">Terverifikasi</div>
+                                                @else
+                                                <span class="badge badge-danger">Belum Terverifikasi</div>
+                                                @endif
+                                            </div>
                                         </div>
                                     </td>
                                     @php
@@ -512,10 +519,10 @@
                                     <td><div class="badge py-3 px-4 fs-7 badge-light-primary">{{ '0828/'.str_pad($item->id, 2, '0', STR_PAD_LEFT).'/' . \Illuminate\Support\Str::before($item->kategori, '-') . '/' . '18.05.97' .'/071.095/'.$bulanRomawi[(int)$tanggal->format('m')].'/'.Carbon\Carbon::parse($item->created_at)->isoFormat('Y') }}</div></td>
                                     <td>{{ Carbon\Carbon::parse($item->created_at)->isoFormat('D MMMM Y') }}</td>
                                     <td>
-                                        @if($item->verifikasi == "Terverifikasi")
-                                        <div class="badge py-3 px-4 fs-7 badge-success">Terverifikasi</div>
-                                        @else
-                                        <div class="badge py-3 px-4 fs-7 badge-danger">Belum</div>
+                                        @if($item->dokumen)
+                                            <a href="{{ asset('storage/dokumen/' . $item->dokumen) }}" target="_blank">
+                                                <img alt="" class="w-35px hover-scale" src="{{ asset('admin/assets/media/svg/files/pdf.svg') }}">
+                                            </a>
                                         @endif
                                     </td>
                                     <td class="text-end">
@@ -538,6 +545,9 @@
                                             <div class="menu-item px-3">
                                                 <a href="{{ asset('/admin/administrasi-surat='.$item->id.'') }}" class="menu-link px-3">Edit</a>
                                             </div>
+                                            <div class="menu-item px-3">
+                                                <a href=# class="menu-link px-3" data-bs-toggle="modal" data-bs-target="#kt_modal_upload{{ $item->id }}">Upload</a>
+                                            </div>
                                             @endif
                                             <!--end::Menu item-->
                                             <!--begin::Menu item-->
@@ -550,6 +560,7 @@
                                         </div>
                                     </td>
                                 </tr>
+                                @include('admin.Administrasi.Surat.upload')
                                 @endforeach
                             </tbody>
                         </table>

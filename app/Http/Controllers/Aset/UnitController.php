@@ -140,84 +140,96 @@ class UnitController extends Controller
         return view('detailscanaset', compact('unit'));
     }
 
-    public function export($lokasi_id)
+    public function export($lokasi_id = null)
     {
-        $lokasi = Aset_lokasi::find($lokasi_id);
+        // Jika ada lokasi_id, ambil data per lokasi
+        if ($lokasi_id) {
+            $lokasi = Aset_lokasi::find($lokasi_id);
 
-        // Jika tidak ada data yang ditemukan, berikan respon error
-        if (!$lokasi) {
-            return back()->with('error', 'Astaghfirullah, Tidak ada data lokasi yang ditemukan');
+            if (!$lokasi) {
+                return back()->with('error', 'Astaghfirullah, Tidak ada data lokasi yang ditemukan');
+            }
+
+            $unit = Aset_unit::where('lokasi_id', $lokasi_id)->get();
+
+            if ($unit->isEmpty()) {
+                return back()->with('error', 'Astaghfirullah, Tidak ada data yang ditemukan untuk lokasi yang dimaksud');
+            }
+
+            $judul = 'Laporan Data Aset di Lokasi: ' . $lokasi->lokasi;
+            $fileName = 'Data_Aset_Lokasi_' . str_replace(' ', '_', $lokasi->lokasi) . '.xlsx';
+        } else {
+            // Jika tidak ada lokasi_id → ambil semua data
+            $unit = Aset_unit::with(['aset.kategori', 'sumber', 'lokasi'])->get();
+
+            if ($unit->isEmpty()) {
+                return back()->with('error', 'Astaghfirullah, Tidak ada data aset yang ditemukan');
+            }
+
+            $judul = 'Laporan Seluruh Data Aset';
+            $fileName = 'Data_Seluruh_Aset.xlsx';
         }
 
-        // Ambil data aset berdasarkan lokasi_id
-        $unit = Aset_unit::where('lokasi_id', $lokasi_id)->get();
-
-        // Jika tidak ada aset di lokasi tersebut
-        if ($unit->isEmpty()) {
-            return back()->with('error', 'Astaghfirullah, Tidak ada data yang ditemukan untuk lokasi yang dimaksud');
-        }
-
-        // Membuat objek Spreadsheet baru
+        // Membuat Spreadsheet baru
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
-        // Menambahkan judul dokumen
-        $sheet->mergeCells('A1:J1'); // Menggabungkan sel untuk judul
-        $sheet->setCellValue('A1', 'Laporan Data Aset di Lokasi: ' . $lokasi->lokasi);
+        // Judul
+        $sheet->mergeCells('A1:K1');
+        $sheet->setCellValue('A1', $judul);
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16);
         $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-        // Menambahkan header tabel
-        $headers = ['ID', 'No. Inventaris' , 'Nama', 'NB', 'Kategori', 'Volume', 'Harga', 'Tanggal Pembelian', 'Sumberdana' , 'Kondisi'];
+        // Header tabel
+        $headers = ['ID', 'No. Inventaris', 'Nama', 'NB', 'Kategori', 'Volume', 'Harga', 'Tanggal Pembelian', 'Sumber Dana', 'Kondisi', 'Lokasi'];
         $colIndex = 'A';
         foreach ($headers as $header) {
-            $sheet->setCellValue($colIndex . '3', $header); // Baris header dimulai dari baris 3
+            $sheet->setCellValue($colIndex . '3', $header);
             $sheet->getStyle($colIndex . '3')->getFont()->setBold(true);
             $sheet->getStyle($colIndex . '3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle($colIndex . '3')->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
             $sheet->getStyle($colIndex . '3')->getFill()
                 ->setFillType(Fill::FILL_SOLID)
-                ->getStartColor()
-                ->setARGB('03FCAD'); // Warna untuk header
+                ->getStartColor()->setARGB('03FCAD');
             $colIndex++;
         }
 
-
-
-        // Menulis data pengguna ke dalam sheet
-        $row = 4; // Mulai dari baris kedua (setelah header)
+        // Isi data
+        $row = 4;
+        $no = 1; // nomor urut dimulai dari 1
         foreach ($unit as $item) {
-            $sheet->setCellValue('A' . $row, $item->id);
-            $sheet->setCellValue('B' . $row, $item->aset->kategori->kode.'/'. Carbon::parse($item->tanggal)->isoFormat('DD.MM.YY').'/'.$item->sumber->kode.'/'.str_pad($item->aset->id + 1, 4, '0', STR_PAD_LEFT).'-'.$item->kode_unit);
+            $sheet->setCellValue('A' . $row, $no);
+            $sheet->setCellValue('B' . $row, $item->aset->kategori->kode . '/' . 
+                Carbon::parse($item->tanggal)->isoFormat('DD.MM.YY') . '/' . 
+                $item->sumber->kode . '/' . 
+                str_pad($item->aset->id + 1, 4, '0', STR_PAD_LEFT) . '-' . 
+                $item->kode_unit);
             $sheet->setCellValue('C' . $row, $item->aset->nama);
             $sheet->setCellValue('D' . $row, $item->nb);
             $sheet->setCellValue('E' . $row, $item->aset->kategori->kategori);
-            $jumlah = Aset_unit::where('aset_id', $item->aset_id)->count();
-            $sheet->setCellValue('F' . $row, $jumlah);
+            $sheet->setCellValue('F' . $row, Aset_unit::where('aset_id', $item->aset_id)->count());
             $sheet->setCellValue('G' . $row, number_format($item->harga, 0, ',', '.'));
             $sheet->setCellValue('H' . $row, Carbon::parse($item->tanggal)->isoFormat('D MMMM Y'));
             $sheet->setCellValue('I' . $row, $item->sumber->sumberdana);
             $sheet->setCellValue('J' . $row, $item->kondisi);
+            $sheet->setCellValue('K' . $row, $item->lokasi->lokasi ?? '-');
+
             $row++;
+            $no++;
         }
 
-        // Menambahkan border pada tabel
-        $lastRow = $row - 1;
-        $sheet->getStyle('A3:J' . $lastRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
 
-        // Mengatur lebar kolom secara otomatis
-        foreach (range('A', 'J') as $columnID) {
+        // Border dan autosize
+        $lastRow = $row - 1;
+        $sheet->getStyle('A3:K' . $lastRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+        foreach (range('A', 'K') as $columnID) {
             $sheet->getColumnDimension($columnID)->setAutoSize(true);
         }
 
-        // Menulis file Excel menggunakan Xlsx Writer
+        // Export file
         $writer = new Xlsx($spreadsheet);
-
-        // Mengatur response agar file bisa diunduh langsung oleh pengguna
-        $fileName = 'Data_Aset_lokasi_' . $lokasi->lokasi . '.xlsx'; // Nama file berdasarkan kategori
         return response()->stream(
-            function() use ($writer) {
-                $writer->save('php://output'); // Menyimpan file ke output
+            function () use ($writer) {
+                $writer->save('php://output');
             },
             Response::HTTP_OK,
             [
@@ -227,6 +239,7 @@ class UnitController extends Controller
             ]
         );
     }
+
 
 
     // Fungsi untuk membuat kode eksemplar otomatis

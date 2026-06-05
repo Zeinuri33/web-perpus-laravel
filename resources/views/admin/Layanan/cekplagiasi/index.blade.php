@@ -11,7 +11,7 @@
                 <!--begin::Page title-->
                 <div class="page-title d-flex flex-column justify-content-center flex-wrap me-3">
                     <!--begin::Title-->
-                    <h1 class="page-heading d-flex text-gray-900 fw-bold fs-3 flex-column justify-content-center my-0">Data Cek Plagiasi</h1>
+                    <h1 class="page-heading d-flex text-gray-900 fw-bold fs-3 flex-column justify-content-center my-0">Data Cek Plagiasi Tugas Akhir</h1>
                     <!--end::Title-->
                     <!--begin::Breadcrumb-->
                     <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0 pt-1">
@@ -66,7 +66,10 @@
 							<div class="card-body d-flex align-items-end mb-3">
 								<!--begin::Info-->
 								<div class="d-flex align-items-center">
-									<span class="fs-4hx text-white fw-bold me-6">{{ App\Models\Layanan\Layanan_plagiasi::count() }}</span>
+									<span class="fs-4hx text-white fw-bold me-6">
+                                        {{ $jumlahMahasiswaAngkatan }}
+                                    </span>
+
 									<div class="fw-bold fs-6 text-white">
 										<span class="d-block">Mahasiswa</span>
 									</div>
@@ -78,7 +81,10 @@
 							<div class="card-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.3);background: rgba(0, 0, 0, 0.15);">
 								<!--begin::Progress-->
 								<div class="fw-bold text-white py-1 fs-5">
-									<span>Tingkat Plagiasi Mahasiswa 2021; {{ $totalRataPlagiasi }}%</span>
+									<span>
+                                        Tingkat Plagiasi Mahasiswa {{ $angkatan }};
+                                        {{ $totalRataPlagiasi ?? 0 }}%
+                                    </span>
 								</div>
 								<!--end::Progress-->
 							</div>
@@ -228,201 +234,52 @@
 				</div>
 				<!--end::Row-->
                 <!--begin::Card-->
-                <div id="kt_sliders_widget_2_slider" class="card card-flush carousel carousel-custom carousel-stretch slide h-xl-100 mb-8" data-bs-ride="carousel" data-bs-interval="5000">
-                    <!--begin::Header-->
-                    <div class="card-header pt-5">
-                        <!--begin::Title-->
-                        <h4 class="card-title d-flex align-items-start flex-column">
-                            <span class="card-label fw-bold text-gray-800">Tingkat Plagiasi Mahasiswa</span>
-                            <span class="text-gray-500 mt-1 fw-bold fs-7">Angkatan 2021 Setiap Program Studi</span>
-                        </h4>
-                        <!--end::Title-->
-                        <!--begin::Toolbar-->
-                        <div class="card-toolbar">
-                            <!--begin::Carousel Indicators-->
-                            <ol class="p-0 m-0 carousel-indicators carousel-indicators-bullet carousel-indicators-active-success">
-                                <li data-bs-target="#kt_sliders_widget_2_slider" data-bs-slide-to="0" class="active ms-1"></li>
-                                <li data-bs-target="#kt_sliders_widget_2_slider" data-bs-slide-to="1" class="ms-1"></li>
-                                <li data-bs-target="#kt_sliders_widget_2_slider" data-bs-slide-to="2" class="ms-1"></li>
-                                <li data-bs-target="#kt_sliders_widget_2_slider" data-bs-slide-to="3" class="ms-1"></li>
-                                <li data-bs-target="#kt_sliders_widget_2_slider" data-bs-slide-to="4" class="ms-1"></li>
-                                <li data-bs-target="#kt_sliders_widget_2_slider" data-bs-slide-to="5" class="ms-1"></li>
-                            </ol>
-                            <!--end::Carousel Indicators-->
-                        </div>
-                        <!--end::Toolbar-->
-                    </div>
-                    <!--end::Header-->
-                    <!--begin::Body-->
-                    <div class="card-body py-6">
-                        <!--begin::Carousel-->
-                        <div class="carousel-inner">
-                            <!--begin::Item-->
-                            <div class="carousel-item active show">
-                                <!--begin::Row-->
-                                <div class="row">
-                                    <!--begin::Col-->
-                                    {{-- <h3 class="mb-3 text-success text-center">Fakultas Syariah dan Ekonomi Islam</h3> --}}
-                                    <div class="text-center">
-                                        <div class="badge py-3 px-7 fs-4 badge-light-success">Fakultas Syariah dan Ekonomi Islam</div>
-                                    </div>
-                                    @foreach ($rataPlagiasi as $prodi)
-                                    @if($prodi->fakultas == 'Syariah dan Ekonomi Islam')
-                                    <div class="col">
-                                        <div class="card card-dashed flex-center min-w-175px my-3 p-3">
-                                            <span class="fs-7 fw-semibold text-success pb-1 px-2">{{ $prodi->prodi }}</span>
-                                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center">
-                                            <span data-kt-countup="true" data-kt-countup-value="{{ number_format($prodi->rata_plagiasi) }}">0</span>%</span>
-                                        </div>
-                                    </div>
-                                    @endif
-                                    @endforeach
-                                    <!--end::Col-->
-                                </div>
-                                <!--end::Row-->
-                            </div>
-                            <!--end::Item-->
-                            <!--begin::Item-->
-                            <div class="carousel-item">
-                                <!--begin::Row-->
-                                <div class="row">
-                                    <!--begin::Col-->
-                                    <div class="text-center">
-                                        <div class="badge py-3 px-7 fs-4 badge-light-info">Fakultas Dakwah</div>
-                                    </div>
-                                    @foreach ($rataPlagiasi as $prodi)
-                                    @if($prodi->fakultas == 'Dakwah')
-                                    <div class="col">
-                                        <div class="card card-dashed flex-center min-w-175px my-3 p-3">
-                                            <span class="fs-7 fw-semibold text-info pb-1 px-2">{{ $prodi->prodi }}</span>
-                                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center">
-                                            <span>{{ number_format($prodi->rata_plagiasi) }}%</span>
-                                        </div>
-                                    </div>
-                                    @endif
-                                    @endforeach
-                                    <!--end::Col-->
-                                </div>
-                                <!--end::Row-->
-                            </div>
-                            <!--end::Item-->
-                            <!--begin::Item-->
-                            <div class="carousel-item">
-                                <!--begin::Row-->
-                                <div class="row">
-                                    <!--begin::Col-->
-                                    <div class="text-center">
-                                        <div class="badge py-3 px-7 fs-4 badge-light-warning">Fakultas Tarbiyah</div>
-                                    </div>
-                                    @foreach ($rataPlagiasi as $prodi)
-                                    @if($prodi->fakultas == 'Tarbiyah')
-                                    <div class="col">
-                                        <div class="card card-dashed flex-center min-w-175px my-3 p-3">
-                                            <span class="fs-7 fw-semibold text-warning pb-1 px-2">{{ $prodi->prodi }}</span>
-                                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center">
-                                            <span>{{ number_format($prodi->rata_plagiasi) }}%</span>
-                                        </div>
-                                    </div>
-                                    @endif
-                                    @endforeach
-                                    <!--end::Col-->
-                                </div>
-                                <!--end::Row-->
-                            </div>
-                            <!--end::Item-->
-                            <!--begin::Item-->
-                            <div class="carousel-item">
-                                <!--begin::Row-->
-                                <div class="row">
-                                    <!--begin::Col-->
-                                    <div class="text-center">
-                                        <div class="badge py-3 px-7 fs-4 badge-light-primary">Fakultas Sains dan Teknologi</div>
-                                    </div>
-                                    @foreach ($rataPlagiasi as $prodi)
-                                    @if($prodi->fakultas == 'Sains dan Teknologi')
-                                    <div class="col">
-                                        <div class="card card-dashed flex-center min-w-175px my-3 p-3">
-                                            @if($prodi->prodi == 'Teknologi Hasil Perikanan')
-                                            <span class="fs-7 fw-semibold text-primary pb-1 px-2">Tek. Hasil Perikanan</span>
-                                            @else
-                                            <span class="fs-7 fw-semibold text-primary pb-1 px-2">{{ $prodi->prodi }}</span>
-                                            @endif
-                                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center">
-                                            <span>{{ number_format($prodi->rata_plagiasi) }}%</span>
-                                        </div>
-                                    </div>
-                                    @endif
-                                    @endforeach
-                                    <!--end::Col-->
-                                </div>
-                                <!--end::Row-->
-                            </div>
-                            <!--end::Item-->
-                            <!--begin::Item-->
-                            <div class="carousel-item">
-                                <!--begin::Row-->
-                                <div class="row">
-                                    <!--begin::Col-->
-                                    <div class="text-center">
-                                        <div class="badge py-3 px-7 fs-4 badge-light-danger">Fakultas Sosial dan Humaniora</div>
-                                    </div>
-                                    @foreach ($rataPlagiasi as $prodi)
-                                    @if($prodi->fakultas == 'Sosial dan Humaniora')
-                                    <div class="col">
-                                        <div class="card card-dashed flex-center min-w-175px my-3 p-3">
-                                            <span class="fs-7 fw-semibold text-danger pb-1 px-2">{{ $prodi->prodi }}</span>
-                                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center">
-                                            <span>{{ number_format($prodi->rata_plagiasi) }}%</span>
-                                        </div>
-                                    </div>
-                                    @endif
-                                    @endforeach
-                                    <!--end::Col-->
-                                </div>
-                                <!--end::Row-->
-                            </div>
-                            <!--end::Item-->
-                            <!--begin::Item-->
-                            <div class="carousel-item">
-                                <!--begin::Row-->
-                                <div class="row">
-                                    <!--begin::Col-->
-                                    <div class="text-center">
-                                        <div class="badge py-3 px-7 fs-4 badge-light-secondary">Fakultas Ilmu Kesehatan</div>
-                                    </div>
-                                    @foreach ($rataPlagiasi as $prodi)
-                                    @if($prodi->fakultas == 'Ilmu Kesehatan')
-                                    <div class="col">
-                                        <div class="card card-dashed flex-center min-w-175px my-3 p-3">
-                                            <span class="fs-7 fw-semibold pb-1 px-2">{{ $prodi->prodi }}</span>
-                                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center">
-                                            <span>{{ number_format($prodi->rata_plagiasi) }}%</span>
-                                        </div>
-                                    </div>
-                                    @endif
-                                    @endforeach
-                                    <!--end::Col-->
-                                </div>
-                                <!--end::Row-->
-                            </div>
-                            <!--end::Item-->
-                        </div>
-                        <!--end::Carousel-->
-                    </div>
-                    <!--end::Body-->
-                </div>
 				<div class="card">
 					<!--begin::Card header-->
                     <div class="card-header border-0 pt-6">
                         <!--begin::Card title-->
-                        <div class="card-title">
-                            <!--begin::Search-->
-                            <div class="d-flex align-items-center position-relative my-1">
-                                <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
-                                <input type="text" data-kt-ecommerce-product-filter="search" class="form-control w-250px ps-12" placeholder="Cari Mahasiswa"/>
+                        <form method="GET" class="mb-3">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+
+                                {{-- SEARCH --}}
+                                <div class="position-relative d-flex align-items-center">
+                                    <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 text-muted"></i>
+                                    <input
+                                        type="text"
+                                        name="search"
+                                        value="{{ request('search') }}"
+                                        class="form-control w-250px ps-12"
+                                        placeholder="Cari NIM atau Nama"
+                                    />
+                                </div>
+
+                                {{-- FILTER ANGKATAN --}}
+                                <select name="angkatan" class="form-select w-150px">
+                                    <option value="">Semua Angkatan</option>
+                                    @for($i = now()->year; $i >= now()->year - 7; $i--)
+                                        <option value="{{ $i }}"
+                                            {{ request('angkatan', $defaultAngkatan) == $i ? 'selected' : '' }}>
+                                            {{ $i }}
+                                        </option>
+                                    @endfor
+                                </select>
+
+                                {{-- TOMBOL FILTER --}}
+                                <button type="submit" class="btn btn-primary">
+                                    Cari
+                                </button>
+
+                                {{-- RESET --}}
+                                @if(request('search') || request('angkatan'))
+                                    <a href="{{ url()->current() }}" class="btn btn-light">
+                                        Reset
+                                    </a>
+                                @endif
+
                             </div>
-                            <!--end::Search-->
-                        </div>
+                        </form>
+
+
                         <!--end::Card title-->
                         <!--begin::Card toolbar-->
                         <div class="card-toolbar flex-row-fluid justify-content-end gap-5">
@@ -437,6 +294,7 @@
                                 <i class="ki-outline ki-plus fs-2"></i>Tambah
                             </a>
                             @endif
+                            
                             {{-- @endif --}}
                             <!--end::Add product-->
                         </div>
@@ -447,7 +305,7 @@
 					<!--begin::Card body-->
 					<div class="card-body py-4">
 						<!--begin::Table-->
-						<table class="table align-middle table-striped fs-6 gy-5" id="kt_ecommerce_products_table">
+						<table class="table align-middle table-striped fs-6 gy-5" >
 							<thead class="fw-bold fs-5 bg-danger">
 								<tr class="text-start text-white fw-bold fs-7 text-uppercase gs-0">
 									<th class="rounded-start ps-5 min-800px">Tanggal</th>
@@ -461,7 +319,7 @@
 								</tr>
 							</thead>
 							<tbody class="text-gray-600 fw-semibold">
-                                @foreach ($plagiasi as $item)
+                                @forelse ($plagiasi as $item)
 								<tr>
                                     <td class="ps-4">
                                         <div class="badge py-3 px-4 fs-7 badge-light">{{ Carbon\Carbon::parse($item->updated_at)->isoFormat('dddd, D MMMM Y') }}</div>
@@ -588,9 +446,41 @@
                                         <!--end::Menu-->
                                     </td>
 								</tr>
-                                @endforeach
+                                @empty
+                                <tr>
+                                    <td colspan="9" class="text-center py-10">
+                                        <div class="d-flex flex-column align-items-center text-muted">
+                                            <i class="ki-outline ki-file-deleted fs-3x mb-3"></i>
+                                            <span class="fw-semibold fs-6">
+                                                Data tidak ditemukan
+                                            </span>
+
+                                            @if(request('search'))
+                                                <span class="fs-7 mt-1">
+                                                    Pencarian untuk: <strong>"{{ request('search') }}"</strong>
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                                @endforelse
 							</tbody>
 						</table>
+                        @if ($plagiasi->hasPages())
+                        <div class="d-flex flex-stack flex-wrap py-5 px-4">
+                            <div class="fs-6 fw-semibold text-gray-700">
+                                Menampilkan
+                                {{ $plagiasi->firstItem() }} –
+                                {{ $plagiasi->lastItem() }}
+                                dari {{ $plagiasi->total() }} data
+                            </div>
+
+                            <div>
+                                {{ $plagiasi->links('pagination::bootstrap-5') }}
+                            </div>
+                        </div>
+                        @endif
+
 						<!--end::Table-->
 					</div>
 					<!--end::Card body-->
